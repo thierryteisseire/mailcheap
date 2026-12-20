@@ -9,7 +9,7 @@ workers_dev = false
 preview_urls = false
 
 # The dashboard's domain, which APP_URL names. A newsletter's own website domain gets an entry like it.
-routes = [{ pattern = "mailcheap.alphaforh.com", custom_domain = true }]
+routes = [{ pattern = "mailcheap.alphaforh.com", zone_name = "alphaforh.com", custom_domain = true }]
 
 # Where the container runs, next to the database: every page makes several round trips to MongoDB. The region of your
 # Atlas cluster, one of wnam, enam, sam, weur, eeur, apac, oc, afr, me. Changing it starts a new container there.
