@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getAdminAlertEmails, getAdminEmails, getConfigProblems, getReviewReplyTo, getReviewSignin, getUrgentReplyTo, isEmailAllowed } from "../lib/config.js";
+import { getAdminAlertEmails, getAdminEmails, getConfigProblems, getReviewReplyTo, getReviewSignin, getSigninContactEmail, getUrgentReplyTo, isEmailAllowed } from "../lib/config.js";
 import { register } from "../instrumentation.js";
 
 const STRONG = { BETTER_AUTH_SECRET: "s".repeat(32), SUPPRESSION_HASH_KEY: "k".repeat(32) };
@@ -154,5 +154,13 @@ test("REVIEW_SIGNIN_EMAIL signs in with REVIEW_SIGNIN_CODE only when both are se
 	assert.equal(getReviewSignin({ ...review, ADMIN_EMAILS: "owner@example.com, review@example.com" }), null, "never an admin's address");
 	for (const code of [undefined, "", "12345", "1234567", "abcdef", "12 345"]) {
 		assert.equal(getReviewSignin({ ...review, REVIEW_SIGNIN_CODE: code }), null, String(code));
+	}
+});
+
+test("SIGNIN_CONTACT_EMAIL is the one address refused sign-ins are told to ask, and anything else names none", () => {
+	assert.equal(getSigninContactEmail({ SIGNIN_CONTACT_EMAIL: " accounts@example.com " }), "accounts@example.com");
+	assert.equal(getSigninContactEmail({}), null);
+	for (const value of ["", "not an address", "a@example.com, b@example.com", "<a@example.com>", "a@example"]) {
+		assert.equal(getSigninContactEmail({ SIGNIN_CONTACT_EMAIL: value }), null, value);
 	}
 });

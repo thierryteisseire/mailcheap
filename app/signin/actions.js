@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { findUserByEmail } from "@/lib/accounts";
 import { notifyActivity } from "@/lib/alerts";
-import { SIGNIN_NOT_ALLOWED_MESSAGE, SIGNUP_ERRORS, getAuth, getAuthCallContext, getSignupError, isGoogleEnabled, sendSigninCodeEmail } from "@/lib/auth";
+import { SIGNUP_ERRORS, getAuth, getAuthCallContext, getSigninNotAllowedMessage, getSignupError, isGoogleEnabled, sendSigninCodeEmail } from "@/lib/auth";
 import { isBotRequest } from "@/lib/bot-check";
 import { getReviewSignin, isCloud, isEmailAllowed } from "@/lib/config";
 import { getDomainLists } from "@/lib/domain-lists";
@@ -49,7 +49,7 @@ export async function sendSigninCode(_state, formData) {
 	if ((await isRateLimited({ ...DAILY_CODES_PER_IP, key: ip })) || (await isRateLimited({ ...DAILY_CODES_PER_EMAIL, key: inbox }))) {
 		return { error: "Too many codes today. Try again tomorrow." };
 	}
-	if (!isEmailAllowed(email)) return { error: SIGNIN_NOT_ALLOWED_MESSAGE };
+	if (!isEmailAllowed(email)) return { error: getSigninNotAllowedMessage() };
 	// From an invitation's link, only the address it went to joins: the form keeps it.
 	const invitation = await findInvitation(String(formData.get("invitation") ?? ""));
 	if (invitation && !isSameInbox(email, invitation.member.email)) return { error: "Sign in with the address your invitation went to" };
@@ -90,7 +90,7 @@ export async function verifySigninCode(_state, formData) {
 	if (await isRateLimited({ ...CHECKS_PER_IP, key: getClientIp(requestHeaders) })) {
 		return { email, error: "Too many tries. Try again in 15 minutes." };
 	}
-	if (!isEmailAllowed(email)) return { email, error: SIGNIN_NOT_ALLOWED_MESSAGE };
+	if (!isEmailAllowed(email)) return { email, error: getSigninNotAllowedMessage() };
 	const isReview = getReviewSignin()?.email === email;
 	if (isReview && (await countLeft({ ...REVIEW_MISSES, key: email })) === 0) return { email, error: WRONG_CODE_MESSAGE };
 	const oauthQuery = readOAuthQueryField(formData.get("oauth_query"));

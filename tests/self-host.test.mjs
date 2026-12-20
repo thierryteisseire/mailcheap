@@ -246,7 +246,7 @@ describe("sign-in allowlist", () => {
 
 		for (const email of ["stranger@example.com", "owner@example.com.evil.dev", "someone@sub.team.example.org", "team.example.org@evil.dev"]) {
 			const visitor = { jar: new Map(), ip: `198.51.100.${10 + nextId++}` };
-			assert.deepEqual(await as(visitor, () => m.signin.sendSigninCode(null, form({ email }))), { error: m.auth.SIGNIN_NOT_ALLOWED_MESSAGE }, email);
+			assert.deepEqual(await as(visitor, () => m.signin.sendSigninCode(null, form({ email }))), { error: m.auth.getSigninNotAllowedMessage() }, email);
 		}
 		assert.equal(platformEmails.length - emailsBefore, 4, "no code went out");
 	});
@@ -254,7 +254,7 @@ describe("sign-in allowlist", () => {
 	test("a code is never checked for an address off the list, and no user is created", async () => {
 		const visitor = { jar: new Map(), ip: "198.51.100.120" };
 		const result = await as(visitor, () => m.signin.verifySigninCode(null, form({ email: "stranger@example.com", code: "123456" })));
-		assert.deepEqual(result, { email: "stranger@example.com", error: m.auth.SIGNIN_NOT_ALLOWED_MESSAGE });
+		assert.deepEqual(result, { email: "stranger@example.com", error: m.auth.getSigninNotAllowedMessage() });
 		assert.equal(await countUsers("stranger@example.com"), 0);
 	});
 
@@ -327,7 +327,7 @@ describe("sign-in allowlist", () => {
 	test("never open by default: with both lists empty, nobody gets a code", async () => {
 		await withEnv({ ALLOWED_EMAILS: "", ADMIN_EMAILS: "" }, async () => {
 			const visitor = { jar: new Map(), ip: "198.51.100.130" };
-			assert.deepEqual(await as(visitor, () => m.signin.sendSigninCode(null, form({ email: "owner@example.com" }))), { error: m.auth.SIGNIN_NOT_ALLOWED_MESSAGE });
+			assert.deepEqual(await as(visitor, () => m.signin.sendSigninCode(null, form({ email: "owner@example.com" }))), { error: m.auth.getSigninNotAllowedMessage() });
 		});
 	});
 });

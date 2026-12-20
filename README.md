@@ -103,6 +103,7 @@ Without Redis, MailCheap counts the same rate limits in each server instance's m
 | `SUPPRESSION_HASH_KEY` | Keys the hashes of the never-email list every account shares. 32+ random characters of its own, never `BETTER_AUTH_SECRET`, or the server refuses to start, after an upgrade too. Changing it empties the list |
 | `ADMIN_EMAILS` | Comma-separated emails that can sign in and open `/admin` |
 | `ALLOWED_EMAILS` | Who else can sign in: addresses and `@domain` entries, comma-separated |
+| `SIGNIN_CONTACT_EMAIL` | Optional: the address the sign-in page tells everyone else to ask for an account |
 | `EMAIL_FROM` | From address of sign-in codes and alerts, on a domain your Resend account or email provider verified |
 | `APP_URL` | Public URL of the app, for email links and sign-in. On Vercel it defaults to the production domain |
 | `RESEND_API_KEY` | Optional: sign-in codes and alerts through Resend. Without it, they go through the email provider |
@@ -149,7 +150,7 @@ Containers have no fixed IP address, so Atlas keeps `0.0.0.0/0` in Network Acces
 
 ### 3. Who can sign in
 
-Only the emails you list: `ADMIN_EMAILS` (who can also open `/admin`) and `ALLOWED_EMAILS`, a comma-separated list of addresses and whole domains, like `jane@example.com, @example.org`. It's checked at every sign-in, with a code or with Google, and anyone you take off the list is signed out and loses their API keys at their next request. With both lists empty, nobody can sign in.
+Only the emails you list: `ADMIN_EMAILS` (who can also open `/admin`) and `ALLOWED_EMAILS`, a comma-separated list of addresses and whole domains, like `jane@example.com, @example.org`. It's checked at every sign-in, with a code or with Google, and anyone you take off the list is signed out and loses their API keys at their next request. With both lists empty, nobody can sign in. Anyone else is told to ask the server's admin, or the address in `SIGNIN_CONTACT_EMAIL` when you set one.
 
 Everyone gets an account of their own, with up to 3 newsletters and their contacts and campaigns, and the account's domains and API keys. There's no billing on a self-hosted server: no plans, no limits.
 
