@@ -130,6 +130,23 @@ Sending stays off until you finish the next steps, so nothing goes out to reader
 
 If you plan to use your own domain for the dashboard (like `mailcheap.example.com`), add it in Vercel now and set `APP_URL` to it. Links in your emails use `APP_URL`, so it should be final before your first send.
 
+#### On Cloudflare
+
+`wrangler.toml` runs MailCheap in a [Cloudflare Container](https://developers.cloudflare.com/containers/) behind a Worker (`cloudflare/worker.js`), on the Workers Paid plan. The container runs the `Dockerfile`'s `next start` and has no address of its own: every request goes through the Worker, which redirects HTTP to HTTPS and sets the visitor's address, host and country from what Cloudflare saw, so a request can't forge them to get around rate limits. Cron Triggers run `/api/cron/*` with `CRON_SECRET`, and the Worker answers 404 to those paths from the web. There's no `*.workers.dev` address and no preview URLs.
+
+1. Add your domain to Cloudflare, uncomment `routes` in `wrangler.toml` with the dashboard's domain, and uncomment `CONTAINER_LOCATION` with your Atlas cluster's region.
+2. Generate `CRON_SECRET` like the others (`openssl rand -base64 48`), and add every variable as a secret, `APP_URL` included: `npx wrangler@4.176.0 secret put MONGODB_URI`, then the same for `BETTER_AUTH_SECRET`, `SUPPRESSION_HASH_KEY`, `ADMIN_EMAILS`, `EMAIL_FROM`, `APP_URL`, `CRON_SECRET`, and those of steps 4 and 5. The Worker hands them to the container when it starts, and replaces a container started with older ones.
+3. With Docker running, deploy: `npx wrangler@4.176.0 deploy`. Keep the version, or a later one, in every Wrangler command: an older Wrangler installed on your machine can't read `wrangler.toml`'s container. Without Docker, a fork of your own deploys from GitHub instead: `.github/workflows/deploy-cloudflare.yml` runs on every push to `main`, with `CLOUDFLARE_API_TOKEN` (the Edit Cloudflare Workers template) and `CLOUDFLARE_ACCOUNT_ID` as secrets of its `cloudflare` environment. The first deploy takes a few minutes before the container answers. `https://<your-domain>/api/health` answers 200, or 503 with what to fix, and `npx wrangler@4.176.0 tail` shows the logs.
+
+In the Cloudflare dashboard, for the domain:
+
+- **SSL/TLS**: Always Use HTTPS on, minimum TLS version 1.2.
+- **Security > WAF**: the managed rules on, and a rate limiting rule on `/signin` and `/api/auth/` per IP, on top of MailCheap's own limits.
+- **Bots**: leave Bot Fight Mode off. It challenges what isn't a browser: QStash's jobs, PostShiba's webhook, API and MCP clients, mail apps loading `/o/` and `/c/`, and Gmail's one-click unsubscribe. With Super Bot Fight Mode, skip those paths and `/api/` in a WAF rule first.
+- **Zero Trust > Access** (optional): an application on `<your-domain>/admin` for `ADMIN_EMAILS` only, in front of MailCheap's own admin check.
+
+Containers have no fixed IP address, so Atlas keeps `0.0.0.0/0` in Network Access: give MailCheap a database user of its own with `readWrite` on its database only, and a long random password. For image uploads, use Vercel Blob (`BLOB_READ_WRITE_TOKEN`) or S3 with CloudFront; `IMAGES_CDN_URL` also goes in `build_vars` in `wrangler.toml`, since builds read it. Newsletters' websites stay at `/archive/<slug>`: their own domains would need Cloudflare for SaaS in front of the Worker. One `standard-1` container (half a vCPU, 4 GiB) serves the dashboard, the jobs and the opens and clicks after a send; for lists in the tens of thousands, raise `INSTANCE_TYPE` in `cloudflare/worker.js` to `standard-2`.
+
 ### 3. Who can sign in
 
 Only the emails you list: `ADMIN_EMAILS` (who can also open `/admin`) and `ALLOWED_EMAILS`, a comma-separated list of addresses and whole domains, like `jane@example.com, @example.org`. It's checked at every sign-in, with a code or with Google, and anyone you take off the list is signed out and loses their API keys at their next request. With both lists empty, nobody can sign in.

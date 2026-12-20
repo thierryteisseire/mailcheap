@@ -1,0 +1,47 @@
+# MailCheap on Cloudflare: a Worker in front of one container (README, "Deploy on Cloudflare"). Secrets go in with
+# `npx wrangler@4.176.0 secret put <NAME>`, never in this file: the Worker hands each one to the container when it starts.
+name = "mailcheap"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-15"
+
+# Only the domains below reach it: no *.workers.dev address and no preview URLs, which would skip their WAF rules.
+workers_dev = false
+preview_urls = false
+
+# The dashboard's domain, which APP_URL names. A newsletter's own website domain gets an entry like it.
+routes = [{ pattern = "mailcheap.alphaforh.com", custom_domain = true }]
+
+# Where the container runs, next to the database: every page makes several round trips to MongoDB. The region of your
+# Atlas cluster, one of wnam, enam, sam, weur, eeur, apac, oc, afr, me. Changing it starts a new container there.
+# [vars]
+# CONTAINER_LOCATION = "enam"
+
+[triggers]
+crons = ["0 * * * *", "30 6 * * *", "15 */6 * * *"]
+
+# Without each request's URL: links in emails carry a contact's token in their path or query string.
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+invocation_logs = false
+
+[[containers]]
+class_name = "MailCheapContainer"
+scheduling_policy = "durable_object"
+
+[containers.images.base]
+dockerfile = "./Dockerfile"
+
+# Read by `next build`, not secrets: IMAGES_CDN_URL when images are on S3 behind CloudFront.
+# [containers.images.base.build_vars]
+# IMAGES_CDN_URL = "https://cdn.example.com"
+
+[[durable_objects.bindings]]
+name = "MAILCHEAP"
+class_name = "MailCheapContainer"
+
+[exports.MailCheapContainer]
+type = "durable-object"
+storage = "sqlite"

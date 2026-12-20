@@ -1,0 +1,16 @@
+.git
+.cursor
+.next
+.vercel
+.wrangler
+node_modules
+coverage
+tests
+cloudflare
+docs/screenshots
+.env*
+*.pem
+npm-debug.log*
+.dev.vars*
+.npmrc
+*.key
