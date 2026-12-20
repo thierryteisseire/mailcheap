@@ -31,6 +31,10 @@ invocation_logs = false
 class_name = "MailCheapContainer"
 scheduling_policy = "durable_object"
 
+# The server's own output (next start), in Workers Logs: what failed inside the container shows nowhere else.
+[containers.observability]
+enabled = true
+
 [containers.images.base]
 dockerfile = "./Dockerfile"
 
